@@ -3,7 +3,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <sqlite3.h>
-#include <assert.h>
 #include <string.h>
 
 #include "artie.h"
@@ -105,26 +104,42 @@ int main(int argc, char **argv)
     }
 
 
-    chopdat_token *sn = chopdat_csv_table_spit_token(table, 0);
-    char *s_name = chopdat_token_start(sn);
-    size_t l_name = chopdat_token_length(sn);
+    chopdat_token *tn = chopdat_csv_table_spit_token(table, 0);
+    char n[chopdat_token_length(tn)];
+    int outn = chopdat_token_copy(tn, n);
 
-    chopdat_token *scat = chopdat_csv_table_spit_token(table, 1);
-    char *s_scat = chopdat_token_start(scat);
-    size_t l_scat = chopdat_token_length(scat);
+    if (outn > 0) {
+        fprintf(stderr, "chopdat: error: could not copy token\n");
+        exit(1);
+    }
 
-    chopdat_token *smac = chopdat_csv_table_spit_token(table, 2);
-    char *s_smac = chopdat_token_start(smac);
-    size_t l_smac = chopdat_token_length(smac);
+    chopdat_token *tc = chopdat_csv_table_spit_token(table, 1);
+    long c;
+    int outc = chopdat_token_to_long(tc, &c);
+    (artie_ingredient_category) c;
 
-    chopdat_token *skcal = chopdat_csv_table_spit_token(table, 3);
-    char *s_skcal = chopdat_token_start(skcal);
-    size_t l_skcal = chopdat_token_length(skcal);
+    if (outc > 0) {
+        fprintf(stderr, "chopdat: error: could not convert token\n");
+        exit(1);
+    }
 
-    char *n = strndup(s_name, l_name);
-    artie_ingredient_category c = atoi(strndup(s_scat, l_scat));
-    double m = atof(strndup(s_smac, l_smac));
-    size_t k = (size_t) atoi(strndup(s_skcal, l_skcal));
+    chopdat_token *tm = chopdat_csv_table_spit_token(table, 2);
+    double m;
+    int outm = chopdat_token_to_double(tm, &m);
+
+    if (outm > 0) {
+        fprintf(stderr, "chopdat: error: could not convert token\n");
+        exit(1);
+    }
+
+    chopdat_token *tk = chopdat_csv_table_spit_token(table, 3);
+    long k;
+    int outk = chopdat_token_to_long(tk, &k);
+
+    if (outk > 0) {
+        fprintf(stderr, "chopdat: error: could not convert token\n");
+        exit(1);
+    }
 
     artie_ingredient *i = artie_ingredient_create(n, c, m, 0, 0, k);
 
