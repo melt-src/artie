@@ -32,6 +32,68 @@ artie_error get_file_ext(const char *file_path)
     return code;
 }
 
+artie_ingredient **artie_tokens_to_struct(chopdat_csv_table *t)
+{
+    if (!t) return NULL;
+
+    size_t ncols = chopdat_csv_table_ncols(t);
+    size_t nrows = chopdat_csv_table_nrows(t);
+    artie_ingredient **igs = malloc(nrows * sizeof(*igs));
+    char n[256];
+
+    for (size_t i = 0; i < nrows; i++) {
+        size_t a = ncols * i;
+        chopdat_token *tn = chopdat_csv_table_spit_token(t, a);
+        int outn = chopdat_token_copy(tn, n);
+
+        if (outn > 0) {
+            fprintf(stderr, "chopdat: error: could not copy token\n");
+            exit(1);
+        }
+
+        a++;
+        chopdat_token *tc = chopdat_csv_table_spit_token(t, a);
+        long c;
+        int outc = chopdat_token_to_long(tc, &c);
+
+        if (outc > 0) {
+            fprintf(stderr, "chopdat: error: lcould not convert token\n");
+            exit(1);
+        }
+
+        a++;
+        chopdat_token *tm = chopdat_csv_table_spit_token(t, a);
+        double m;
+        int outm = chopdat_token_to_double(tm, &m);
+
+        if (outm > 0) {
+            fprintf(stderr, "chopdat: error: dcould not convert token\n");
+            exit(1);
+        }
+
+        a++;
+        chopdat_token *tk = chopdat_csv_table_spit_token(t, a);
+        long k;
+        int outk = chopdat_token_to_long(tk, &k);
+
+        if (outk > 0) {
+            fprintf(stderr, "chopdat: error: kcould not convert token: %d\n", outk);
+            exit(1);
+        }
+
+        artie_ingredient *ig = artie_ingredient_create(n, c, m, 0, 0, k);
+
+        if (!ig) {
+            fprintf(stderr, "artie: error: could not allocate new ingredient\n");
+            exit(1);
+        }
+
+        igs[i] = ig;
+    }
+    return igs;
+}
+
+
 int main(int argc, char **argv)
 {
 
@@ -63,8 +125,6 @@ int main(int argc, char **argv)
     chopdat_csv_table *table = chopdat_csv_file(buffer);
     chopdat_csv_perror parse_error = chopdat_csv_table_errcode(table);
     size_t nrows = chopdat_csv_table_nrows(table);
-    size_t ncols = chopdat_csv_table_ncols(table);
-    size_t ntokens = chopdat_csv_table_ntokens(table);
 
     switch (parse_error) {
     case CHOPDAT_CSV_NOTABLE:
@@ -103,57 +163,7 @@ int main(int argc, char **argv)
         return 1;
     }
 
-
-    chopdat_token *tn = chopdat_csv_table_spit_token(table, 0);
-    char n[chopdat_token_length(tn)];
-    int outn = chopdat_token_copy(tn, n);
-
-    if (outn > 0) {
-        fprintf(stderr, "chopdat: error: could not copy token\n");
-        exit(1);
-    }
-
-    chopdat_token *tc = chopdat_csv_table_spit_token(table, 1);
-    long c;
-    int outc = chopdat_token_to_long(tc, &c);
-    (artie_ingredient_category) c;
-
-    if (outc > 0) {
-        fprintf(stderr, "chopdat: error: could not convert token\n");
-        exit(1);
-    }
-
-    chopdat_token *tm = chopdat_csv_table_spit_token(table, 2);
-    double m;
-    int outm = chopdat_token_to_double(tm, &m);
-
-    if (outm > 0) {
-        fprintf(stderr, "chopdat: error: could not convert token\n");
-        exit(1);
-    }
-
-    chopdat_token *tk = chopdat_csv_table_spit_token(table, 3);
-    long k;
-    int outk = chopdat_token_to_long(tk, &k);
-
-    if (outk > 0) {
-        fprintf(stderr, "chopdat: error: could not convert token\n");
-        exit(1);
-    }
-
-    artie_ingredient *i = artie_ingredient_create(n, c, m, 0, 0, k);
-
-    if (!i) {
-        fprintf(stderr, "artie: error: could not allocate new ingredient\n");
-        exit(1);
-    }
-
-    char *a = artie_ingredient_name(i);
-    artie_ingredient_category b = artie_ingredient_cat(i);
-    double *pio = artie_ingredient_macrop(i);
-    size_t d = artie_ingredient_calories(i);
-
-    printf("(%s,%d,[%f;%f;%f],%zu)\n", a, b, pio[0], pio[1], pio[2], d);
+    artie_ingredient **ingredients = artie_tokens_to_struct(table);
 
     /* closing connection */
     if (sqlite3_close(db) != SQLITE_OK) {
